@@ -1,0 +1,44 @@
+services:
+  nginx:
+    image: nginx:latest
+    restart: always
+    ports:
+      - "${HOST_PORT}:443"
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d
+      - ./certs:/etc/nginx/certs:ro
+    networks:
+      gtm-net:
+        aliases:
+          - preview.gtm
+    depends_on:
+      - gtm-preview-server
+      - gtm-server
+
+  gtm-preview-server:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    environment:
+      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
+      - RUN_AS_PREVIEW_SERVER=true
+      - NODE_TLS_REJECT_UNAUTHORIZED=0 # For self-signed certificate trust
+    expose:
+      - "8080"
+    networks:
+      - gtm-net
+
+  gtm-server:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    environment:
+      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
+      - PREVIEW_SERVER_URL=https://preview.gtm
+      - NODE_TLS_REJECT_UNAUTHORIZED=0 # For self-signed certificate trust
+    expose:
+      - "8080"
+    depends_on:
+      - gtm-preview-server
+    networks:
+      - gtm-net
+
+networks:
+  gtm-net:
+    driver: bridge
