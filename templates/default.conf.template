@@ -1,0 +1,47 @@
+# resolver 127.0.0.11 valid=10s;
+
+server {
+    listen 443 ssl;
+    server_name gtm-preview-server;
+
+    ssl_certificate     /etc/nginx/certs/preview.crt;
+    ssl_certificate_key /etc/nginx/certs/preview.key;
+
+    location / {
+        proxy_pass http://gtm-preview-server:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+
+
+# server {
+#     listen 443 ssl;
+#     server_name ${CLIENT_NAME}.${BASE_DOMAIN};
+
+#     ssl_certificate     /etc/nginx/certs/local.crt;
+#     ssl_certificate_key /etc/nginx/certs/local.key;
+
+#     ssl_protocols TLSv1.2 TLSv1.3;
+
+#     location = /gtm.js {
+#         proxy_set_header Host $host;
+#         proxy_set_header Accept-Encoding "";
+#         proxy_pass http://gtm-server:8080/gtm.js;
+
+#         sub_filter_once off;
+#         sub_filter_types *;
+
+#         sub_filter '"21":"www.googletagmanager.com"' '"21":"${CLIENT_NAME}.${BASE_DOMAIN}"';
+#         sub_filter '"3":"www.googletagmanager.com"' '"3":"${CLIENT_NAME}.${BASE_DOMAIN}"';
+#     }
+
+#     location / {
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Forwarded-For $remote_addr;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+
+#         proxy_pass http://gtm-server:8080;
+#     }
+# }

@@ -4,22 +4,29 @@ services:
     environment:
       - CONTAINER_CONFIG=${CONTAINER_CONFIG}
       - RUN_AS_PREVIEW_SERVER=true
-      - NODE_TLS_REJECT_UNAUTHORIZED=0 # For self-signed certificate trust
     expose:
       - "8080"
     networks:
       - traefik_gtm
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.rule=Host(`${CLIENT_NAME}.${BASE_DOMAIN}`)"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.entrypoints=websecure"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.tls=true"
+  
+  gtm-preview-https:
+    image: nginx:latest
+    volumes:
+      - ./templates:/etc/nginx/templates:ro
+      - ./certs:/etc/nginx/certs:ro
+    expose:
+      - "443"
+    depends_on:
+      - gtm-preview-server
+    networks:
+      - traefik_gtm
 
   gtm-server:
     image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
     environment:
       - CONTAINER_CONFIG=${CONTAINER_CONFIG}
-      - PREVIEW_SERVER_URL=https://preview.${CLIENT_NAME}.${BASE_DOMAIN}
+      - PREVIEW_SERVER_URL=https://gtm-preview-https
+      - NODE_TLS_REJECT_UNAUTHORIZED=0 # For self-signed certificate trust
     expose:
       - "8080"
     depends_on:
@@ -28,11 +35,10 @@ services:
       - traefik_gtm
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.${CLIENT_NAME}_preview.rule=Host(`preview.${CLIENT_NAME}.${BASE_DOMAIN}`)"
-      - "traefik.http.routers.${CLIENT_NAME}_preview.entrypoints=websecure"
-      - "traefik.http.routers.${CLIENT_NAME}_preview.tls=true"
+      - "traefik.http.routers.${CLIENT_NAME}_gtm.rule=Host(`${CLIENT_NAME}.${BASE_DOMAIN}`)"
+      - "traefik.http.routers.${CLIENT_NAME}_gtm.entrypoints=websecure"
+      - "traefik.http.routers.${CLIENT_NAME}_gtm.tls=true"
 
 networks:
   traefik_gtm:
     external: true
-
