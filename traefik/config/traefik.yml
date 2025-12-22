@@ -1,4 +1,43 @@
+# =========================
+# GLOBAL SETTINGS
+# =========================
+log:
+  level: INFO
+
+api:
+  dashboard: true
+  insecure: false
+
+# =========================
+# ENTRYPOINTS
+# =========================
+entryPoints:
+  web:
+    address: ":80"
+
+  websecure:
+    address: ":443"
+    http:
+      tls: true
+
+# =========================
+# Providers
+# =========================
+providers:
+  docker:
+    endpoint: tcp://host.docker.internal:2375
+    exposedByDefault: false
+    network: traefik_gtm
+    watch: true
+
+  file:
+    filename: /config/dynamic.yml
+    watch: true
+
+# =========================
+# TLS CERTS (STATIC)
+# =========================
 tls:
   certificates:
     - certFile: /certs/local.crt
-      keyFile:  /certs/local.key
+      keyFile: /certs/local.key

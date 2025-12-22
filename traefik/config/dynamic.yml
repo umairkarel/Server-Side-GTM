@@ -1,0 +1,8 @@
+http:
+  routers:
+    dashboard:
+      rule: Host(`traefik.dashboard.localhost`)
+      entryPoints:
+        - websecure
+      service: api@internal
+      tls: {}

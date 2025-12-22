@@ -17,30 +17,7 @@ services:
       - ../certs:/certs:ro
 
     command:
-      - --providers.docker=true
-      - --providers.docker.endpoint=tcp://host.docker.internal:2375
-      - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=traefik_gtm
-
-      - --providers.file.filename=/config/traefik.yml
-      - --providers.file.watch=true
-
-      - --entrypoints.web.address=:80
-      - --entrypoints.websecure.address=:443
-      - --entrypoints.websecure.http.tls=true
-
-      - --api.dashboard=true
-      - --api.insecure=false
-
-      - --log.level=INFO
-
-    labels:
-      - traefik.enable=true
-
-      - traefik.http.routers.dashboard.rule=Host(`traefik.dashboard.localhost`)
-      - traefik.http.routers.dashboard.entrypoints=websecure
-      - traefik.http.routers.dashboard.tls=true
-      - traefik.http.routers.dashboard.service=api@internal
+      - --configFile=/config/traefik.yml
 
 networks:
   traefik_gtm:
