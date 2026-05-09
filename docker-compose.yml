@@ -1,44 +1,75 @@
+version: "3.9"
+
 services:
-  gtm-preview-server:
-    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
-    environment:
-      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
-      - RUN_AS_PREVIEW_SERVER=true
-    expose:
-      - "8080"
-    networks:
-      - traefik_gtm
-  
-  gtm-preview-https:
-    image: nginx:latest
-    volumes:
-      - ./templates:/etc/nginx/templates:ro
-      - ./certs:/etc/nginx/certs:ro
-    expose:
-      - "443"
-    depends_on:
-      - gtm-preview-server
-    networks:
-      - traefik_gtm
 
   gtm-server:
     image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
     environment:
       - CONTAINER_CONFIG=${CONTAINER_CONFIG}
-      - PREVIEW_SERVER_URL=https://gtm-preview-https
-      - NODE_TLS_REJECT_UNAUTHORIZED=0 # For self-signed certificate trust
-    expose:
-      - "8080"
-    depends_on:
-      - gtm-preview-server
+      - PREVIEW_SERVER_URL=https://preview-${CLIENT_NAME}.${BASE_DOMAIN}
+      - PORT=8080
     networks:
-      - traefik_gtm
+      - traefik_public
+      - gtm_internal
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.rule=Host(`${CLIENT_NAME}.${BASE_DOMAIN}`)"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.entrypoints=websecure"
-      - "traefik.http.routers.${CLIENT_NAME}_gtm.tls=true"
+      - "traefik.http.routers.gtm-${CLIENT_NAME}.rule=Host(`${CLIENT_NAME}.${BASE_DOMAIN}`)"
+      - "traefik.http.routers.gtm-${CLIENT_NAME}.entrypoints=websecure"
+      - "traefik.http.routers.gtm-${CLIENT_NAME}.tls.certresolver=cloudflare"
+      - "traefik.http.routers.gtm-${CLIENT_NAME}.tls.domains[0].main=${BASE_DOMAIN}"
+      - "traefik.http.routers.gtm-${CLIENT_NAME}.tls.domains[0].sans=*.${BASE_DOMAIN}"
+      - "traefik.http.services.gtm-${CLIENT_NAME}.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik_public"
+
+  gtm-preview:
+    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable
+    environment:
+      - CONTAINER_CONFIG=${CONTAINER_CONFIG}
+      - RUN_AS_PREVIEW_SERVER=true
+      - PORT=8080
+    networks:
+      - traefik_public
+      - gtm_internal
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.gtm-preview-${CLIENT_NAME}.rule=Host(`preview-${CLIENT_NAME}.${BASE_DOMAIN}`)"
+      - "traefik.http.routers.gtm-preview-${CLIENT_NAME}.entrypoints=websecure"
+      - "traefik.http.routers.gtm-preview-${CLIENT_NAME}.tls.certresolver=cloudflare"
+      - "traefik.http.services.gtm-preview-${CLIENT_NAME}.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik_public"
 
 networks:
-  traefik_gtm:
+  traefik_public:
+    external: true
+  gtm_internal:
     external: true
