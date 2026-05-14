@@ -22,7 +22,7 @@ Traefik routes traffic to each container by hostname and handles TLS via Cloudfl
 ## Prerequisites
 
 - Docker Engine 24+ with Docker Compose v2
-- The shared Traefik stack running (external `traefik_public` and `gtm_internal` networks must exist)
+- The main stack running (`docker compose up -d` from repository root) (external `traefik_public` and `gtm_internal` networks must exist)
 - A GTM workspace Container Config string (base64-encoded, from your GTM container settings)
 
 ---
@@ -59,6 +59,8 @@ The external networks (`traefik_public`, `gtm_internal`) must exist before start
 # From repository root
 docker compose up -d traefik
 ```
+
+> **Note:** When running the full stack (`docker compose up -d` from the repository root), Traefik is already included and started automatically.
 
 ### 3. Start the GTM containers
 
@@ -195,17 +197,17 @@ docker network create --internal gtm_internal
 
 ## Local Development
 
-For local development, Traefik needs a slightly different config (file provider with self-signed certs instead of Cloudflare ACME). The `traefik/` subdirectory contains a standalone Traefik setup for local use:
+For local development, the root `docker-compose.yml` already includes Traefik with local mkcert certs configured for `*.localtest.me`. Simply run `docker compose up -d` from the repository root — no separate Traefik setup needed.
+
+The `traefik/` subdirectory in this directory is not used when running the full stack. It provides a standalone Traefik setup only for manual single-client deployments outside the full platform:
 
 ```bash
-# Start local Traefik
+# Standalone local Traefik (only for manual single-client use)
 docker compose -f traefik/docker-compose.yml up -d
 
 # Start GTM containers
 docker compose --env-file client_envs/myclient.env up -d
 ```
-
-The local Traefik uses a self-signed certificate mounted from `../certs/`. Set `BASE_DOMAIN=localhost` or use `localtest.me` (which resolves to `127.0.0.1` without any DNS setup).
 
 ---
 
